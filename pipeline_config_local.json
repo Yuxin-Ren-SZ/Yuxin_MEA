@@ -111,6 +111,7 @@
       "hmm_min_rate_ratio": 1.5,
       "hmm_random_state": 42,
       "hmm_n_jobs": 1,
+      "min_fit_units": 15,
       "ff_scale_multipliers": [
         0.5,
         1.0,
@@ -143,7 +144,12 @@
       "min_burst_modulation": 0.1,
       "burst_gate_feature": "posterior_peak",
       "burst_gate_threshold": 0.4,
-      "min_fit_units": 15,
+      "burst_typing_enabled": true,
+      "burst_typing_method": "kmeans",
+      "burst_typing_max_k": 6,
+      "burst_typing_k": 0,
+      "burst_typing_min_bursts": 8,
+      "burst_typing_random_state": 42,
       "debug": true
     },
     "spatial_map": {
@@ -170,6 +176,15 @@
       "n_shuffle": 100,
       "thresh_percentile": 95.0,
       "random_state": 42,
+      "ccg_enable": true,
+      "ccg_window": 0.1,
+      "ccg_bin": 0.001,
+      "ccg_hollow_sigma": 0.01,
+      "ccg_hollow_frac": 0.6,
+      "ccg_alpha": 0.001,
+      "ccg_syn_lo": 0.0008,
+      "ccg_syn_hi": 0.008,
+      "ccg_max_pairs": 5000,
       "n_jobs": 1
     }
   }
