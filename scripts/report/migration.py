@@ -23,9 +23,10 @@ The construction, in order:
     fixed before any treatment effect exists, and it means something a reader
     can hold onto: "toward the kind of activity that makes a burst".
 ``o-hat``
-    The orthogonal display axis — leading principal component of the residuals
-    ``v - <v,b-hat> b-hat``, fitted on **Control wells only** so the frame stays
-    blind to the treated arms.
+    The orthogonal display axis — the leading (uncentred) principal direction of
+    the residuals ``v - <v,b-hat> b-hat``, fitted on **Control wells only** so
+    the frame stays blind to the treated arms, and signed so that it points the
+    way Control actually drifts.
 ``v(rec)``
     ``(rest_centroid(rec) - mu_well) / sd`` — the migration vector, in units of
     baseline-resting SD, where ``mu_well`` is that well's own pre-treatment mean.
@@ -105,15 +106,16 @@ REST_MODES = ("detector", "no_noise")
 #: (``dParticipation_long`` at 4e-05 against a 7e-02 median), so they dominate
 #: any direction fitted in the scaled space. ``drop_low_variance=True`` removes
 #: features whose baseline scatter falls this far below the median and is
-#: reported as a sensitivity: the burstward projection keeps its sign and
-#: magnitude under it, the orthogonal projection does not.
+#: reported as a sensitivity: the burstward projection keeps its sign and its
+#: size under it (IVH_Late -1.24 -> -0.88), while the orthogonal projection,
+#: never significant to begin with, swings by several SD (+1.31 -> +2.16).
 LOW_VARIANCE_RATIO = 0.1
 
 #: Bumped whenever the shape or meaning of a cached table changes. The panel
 #: cache is keyed on the inputs, not on this module, so without it an edit here
 #: is served the previous version's table and fails somewhere far away — as the
 #: switch from recording labels to well-level arms did.
-_CACHE_VERSION = 2
+_CACHE_VERSION = 3
 
 
 # --------------------------------------------------------------------------- #
@@ -388,10 +390,21 @@ def _residual_axis(ok: pd.DataFrame, ctrl: pd.DataFrame, names, sd, burstward
         raise RuntimeError("cannot build an axis orthogonal to the burstward axis")
     V = np.vstack(rows)
     V = V - (V @ burstward)[:, None] * burstward[None, :]
-    V = V - V.mean(axis=0, keepdims=True)
+    # Deliberately *not* mean-centred. Centring would give the axis of largest
+    # variance *around* Control's average drift, throwing away the common
+    # movement — which is the very thing this axis is supposed to name. On this
+    # cohort the two differ substantially (|cos| = 0.66): the uncentred axis
+    # tracks Control's mean drift direction at |cos| = 0.94, the centred one at
+    # 0.38. Uncentred is what "the leading direction of Control's own
+    # post-treatment movement" means.
     _, _, vt = np.linalg.svd(V, full_matrices=False)
     axis = vt[0] - float(vt[0] @ burstward) * burstward
-    return _unit(axis)
+    axis = _unit(axis)
+    # SVD fixes the axis only up to sign; pin it so the drawn plane does not
+    # flip between runs or cohorts.
+    if float(V.mean(axis=0) @ axis) < 0:
+        axis = -axis
+    return axis
 
 
 def _well_anchors(ok: pd.DataFrame, names, sd, anchor: str = "mean"

@@ -25,8 +25,10 @@ CAPTION = (
     "(d) Difference-in-differences recomputed with the four lowest-variance derivative "
     "features removed from the feature space. The burstward projection keeps its sign "
     "and its size (IVH_Late −1.24 to −0.88, IVH_Early −3.42 to −3.09); the orthogonal "
-    "projection moves by several standard deviations, so the burstward axis carries "
-    "the robust signal and the orthogonal axis is reported as fragile."
+    "projection keeps its sign but swings by several standard deviations (IVH_Late "
+    "+1.31 to +2.16, IVH_Early +7.28 to +9.26) and is not significant under either "
+    "choice, so the burstward axis carries the robust signal and the orthogonal one "
+    "is reported as imprecise."
 )
 
 
@@ -129,7 +131,7 @@ def make_fig(ctx):
     ax = axes[1, 1]
     drop = M.did(ctx, drop_low_variance=True)
     _paired_bars(ax, raw, drop, "all 25 features", "low-variance dropped", RS)
-    ax.set_title("d  ∥ is robust to feature scaling, ⊥ is not", loc="left",
+    ax.set_title("d  ∥ is robust to feature scaling, ⊥ is imprecise", loc="left",
                  fontweight="bold", fontsize=8, color=RS.INK)
     for _, r in drop.iterrows():
         out_rows.append(dict(panel="did_drop_low_variance", arm=r.arm,

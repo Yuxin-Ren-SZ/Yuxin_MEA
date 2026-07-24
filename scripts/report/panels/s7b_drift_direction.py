@@ -14,8 +14,10 @@ CAPTION = (
     "Each spoke is one well; the heavy arrow is the arm's circular mean, its length the "
     "mean resultant R (1 = every well pointing the same way, 0 = no common direction). "
     "p is a Rayleigh test against a uniform distribution of angles. Every arm has a "
-    "common direction (Control R = 0.75, IVH_Early 0.84, IVH_Late 0.87; all p ≤ 0.05), "
-    "and the two IVH means are rotated further from the burst axis than Control's. "
+    "common direction (Control R = 0.81, IVH_Late 0.99, IVH_Early 1.00; all p ≤ 0.007), "
+    "and both IVH means sit about 20° further round from the burst axis than Control's "
+    "(Control 85°, IVH_Late 103°, IVH_Early 105°) — the same rotation the burstward "
+    "difference-in-differences in (b) puts a number on. "
     "(b, c) Difference-in-differences of the two signed projections at the endpoint: "
     "wells faint, per-chip means bold, bar and whisker the mean over chips with a 95% "
     "t interval on 3 chips. Both IVH arms drift further from the burst state than "
@@ -24,9 +26,9 @@ CAPTION = (
     "two-metric family, so both are marked △ rather than *. Note the sign: Control "
     "also moves away from the burst state as it matures, so a negative value means "
     "that movement is exaggerated under IVH, not that the direction is reversed. "
-    "The orthogonal projection shows nothing and is fragile to the feature scaling "
-    "(S7c). Length and angle are functions of these two projections and are reported "
-    "as descriptives only, never separately tested."
+    "The orthogonal projection shows nothing under any variant tried and its size is "
+    "poorly pinned down (S7c). Length and angle are functions of these two projections "
+    "and are reported as descriptives only, never separately tested."
 )
 
 
