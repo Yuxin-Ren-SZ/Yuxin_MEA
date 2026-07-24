@@ -76,7 +76,15 @@ DROP_FEATURES = ("FF1",)
 #: The BH-FDR family: the two signed projections, and nothing else.
 MIGRATION_METRICS = ["rest_drift_burstward", "rest_drift_orth"]
 #: Descriptive read-outs — functions of the family, never separately tested.
-MIGRATION_DERIVED = ["rest_drift_len", "rest_drift_angle"]
+#: Only the length belongs here. The angle is deliberately absent: everything
+#: reached through :data:`stats.DIFF_METRICS` is differenced and median-ed
+#: linearly, and both operations are wrong on a wrapping quantity — a rotation
+#: from -170 deg to 170 deg reads as +340, and the median of {179, -179} is 0
+#: where the circular median is 180. The angle stays a :func:`drift_table`
+#: column and is only ever computed from the two projections, which are linear.
+MIGRATION_DERIVED = ["rest_drift_len"]
+#: Present in :func:`drift_table` but never routed through the linear chain.
+ANGLE_COLUMN = "rest_drift_angle"
 
 #: A resting centroid is only meaningful with enough bins behind it. F6b's
 #: ``>= 5`` gate is far too lax for a 25-D direction.

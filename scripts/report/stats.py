@@ -51,8 +51,9 @@ DIFF_METRICS = [
     # Resting-centroid migration (scripts/report/migration.py). Signed
     # projections that sit at ~0 by construction at baseline, so a log2 ratio
     # would explode; the length and angle ride along as descriptives.
-    "rest_drift_burstward", "rest_drift_orth",
-    "rest_drift_len", "rest_drift_angle",
+    # The drift *angle* is deliberately not here: it wraps, and everything in
+    # this list is differenced and median-ed linearly.
+    "rest_drift_burstward", "rest_drift_orth", "rest_drift_len",
 ]
 ALL_METRICS = RATIO_METRICS + DIFF_METRICS
 

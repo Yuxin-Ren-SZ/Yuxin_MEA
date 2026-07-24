@@ -338,6 +338,20 @@ def test_migration_metrics_are_diff_metrics():
         assert m not in S.RATIO_METRICS
 
 
+def test_drift_angle_never_enters_the_linear_response_chain():
+    """The angle wraps; every metric family is differenced and median-ed linearly.
+
+    A rotation from -170 deg to 170 deg would read as +340, and the median of
+    {179, -179} is 0 where the circular median is 180. The angle therefore stays
+    a ``drift_table`` column, computed from the two linear projections, and must
+    never be registered as a metric.
+    """
+    assert MIG.ANGLE_COLUMN not in MIG.MIGRATION_METRICS
+    assert MIG.ANGLE_COLUMN not in MIG.MIGRATION_DERIVED
+    assert MIG.ANGLE_COLUMN not in S.DIFF_METRICS
+    assert MIG.ANGLE_COLUMN not in S.RATIO_METRICS
+
+
 def test_projection_is_exact_on_a_synthetic_frame():
     """``par``/``orth``/``len`` on a frame whose answer is known by hand."""
     n = 5

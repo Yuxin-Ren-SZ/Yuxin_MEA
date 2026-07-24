@@ -156,7 +156,6 @@ METRIC_LABELS: dict[str, str] = {
     "rest_drift_burstward": "Rest drift toward burst state (SD)",
     "rest_drift_orth": "Rest drift ⊥ burst axis (SD)",
     "rest_drift_len": "Rest-centroid displacement (SD)",
-    "rest_drift_angle": "Drift direction (°)",
 }
 
 
