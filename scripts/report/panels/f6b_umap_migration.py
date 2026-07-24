@@ -13,7 +13,11 @@ CAPTION = (
     "point; separate per-day embeddings would have incomparable axes. Colour "
     "marks the network state (resting versus bursting), the X marks the centroid "
     "of the resting bins and the arrow tracks how that centroid migrates between "
-    "consecutive stages. Illustrative single wells, not a group statistic."
+    "consecutive stages. Illustrative single wells, not a group statistic: each "
+    "well is embedded by its own UMAP fit, so arrow length and angle are not "
+    "comparable between wells or arms, and UMAP distances are not metric. Panel F "
+    "measures the same migration in the feature space, where length and direction "
+    "do carry meaning, and Figure S7 gives its statistics."
 )
 
 from ..panel_base import panel_main  # noqa: E402

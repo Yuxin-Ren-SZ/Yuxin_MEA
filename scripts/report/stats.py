@@ -48,6 +48,11 @@ DIFF_METRICS = [
     # Bounded in [0, 1] and genuinely reaching 0 in sparse wells: a log2 ratio
     # there produced −30 "responses" that swamped every other chip.
     "participation_mean", "rich_club",
+    # Resting-centroid migration (scripts/report/migration.py). Signed
+    # projections that sit at ~0 by construction at baseline, so a log2 ratio
+    # would explode; the length and angle ride along as descriptives.
+    "rest_drift_burstward", "rest_drift_orth",
+    "rest_drift_len", "rest_drift_angle",
 ]
 ALL_METRICS = RATIO_METRICS + DIFF_METRICS
 

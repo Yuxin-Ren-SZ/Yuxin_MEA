@@ -317,3 +317,115 @@ def test_media_window_is_part_of_the_cache_key(tmp_path, monkeypatch):
     ctx_off = D.PanelContext(str(off))
     assert ctx_on.cache.fingerprint != ctx_off.cache.fingerprint
     assert ctx_off.media_window is None
+
+
+# --------------------------------------------------------------------------- #
+# Resting-centroid migration (scripts/report/migration.py)
+# --------------------------------------------------------------------------- #
+from scripts.report import migration as MIG  # noqa: E402
+
+
+def test_migration_metrics_are_diff_metrics():
+    """A log2 ratio on a signed, near-zero metric fails silently.
+
+    The drift projections sit at 0 at baseline by construction and take both
+    signs, so they must go through the difference branch of
+    ``well_response_by_tau``. Nothing raises if they don't — the responses just
+    become nonsense — so it is asserted here.
+    """
+    for m in MIG.MIGRATION_METRICS + MIG.MIGRATION_DERIVED:
+        assert m in S.DIFF_METRICS, f"{m} must be a diff metric, not a ratio metric"
+        assert m not in S.RATIO_METRICS
+
+
+def test_projection_is_exact_on_a_synthetic_frame():
+    """``par``/``orth``/``len`` on a frame whose answer is known by hand."""
+    n = 5
+    fr = MIG.MigrationFrame(
+        feature_names=[f"f{i}" for i in range(n)],
+        sd=np.ones(n),
+        burstward=np.eye(n)[0],
+        resid_axis=np.eye(n)[1],
+        n_pre_recordings=10,
+        n_burst_recordings=10,
+    )
+    v = np.array([[3.0, 4.0, 0.0, 0.0, 0.0]])
+    par, orth = fr.project(v)
+    assert par[0] == pytest.approx(3.0)
+    assert orth[0] == pytest.approx(4.0)
+    length = float(np.linalg.norm(v))
+    assert length == pytest.approx(5.0)
+    # The identity that keeps len and angle out of the FDR family.
+    assert length**2 == pytest.approx(par[0] ** 2 + orth[0] ** 2)
+    assert np.degrees(np.arctan2(orth[0], par[0])) == pytest.approx(53.13010, abs=1e-4)
+
+
+def test_ff1_is_dropped_because_it_duplicates_ff0():
+    """FF0 and FF1 are bit-identical in every trace on disk."""
+    assert "FF1" in MIG.DROP_FEATURES
+    assert "FF0" not in MIG.DROP_FEATURES
+
+
+def test_rest_mask_survives_the_fallback_labelling():
+    """On the fallback paths the labels are only ``{1, -1}``.
+
+    Excluding HDBSCAN noise there would leave an empty resting set and a
+    division by zero, so ``no_noise`` has to fall back and say so rather than
+    return nothing.
+    """
+    labels = np.array([1, 1, -1, -1, -1])
+    detector, mode = MIG._rest_mask(labels, [1], "detector")
+    assert detector.sum() == 3 and mode == "detector"
+    fallback, mode = MIG._rest_mask(labels, [1], "no_noise")
+    assert fallback.sum() == 3, "must fall back to the complement, not empty out"
+    assert mode == "detector(fallback)"
+    # With a real non-noise resting cluster present, no_noise does exclude noise.
+    labels = np.array([1, 1, 0, 0, -1])
+    strict, mode = MIG._rest_mask(labels, [1], "no_noise")
+    assert strict.sum() == 2 and mode == "no_noise"
+
+
+def test_arm_comes_from_the_well_not_the_recording():
+    """Baseline recordings of treated wells are labelled ``Control``.
+
+    Grouping on ``canonical_group`` would drop the treated arms' baselines and
+    admit other arms' wells through their Control-labelled baselines.
+    """
+    tidy = pd.DataFrame({
+        "well_uid": ["w1", "w1", "w2", "w2"],
+        "canonical_group": ["Control", "IVH_Late", "Control", "Control"],
+    })
+    arms = MIG._well_arms(tidy)
+    assert arms["w1"] == "IVH_Late"
+    assert arms["w2"] == "Control"
+
+
+def test_rayleigh_separates_a_concentrated_sample_from_a_uniform_one():
+    from scripts.report.panels.s7b_drift_direction import _rayleigh
+
+    rng = np.random.default_rng(0)
+    tight = rng.normal(0.4, 0.15, 40)
+    R_t, p_t = _rayleigh(tight)
+    assert R_t > 0.9 and p_t < 0.001
+
+    spread = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    R_u, p_u = _rayleigh(spread)
+    assert R_u < 0.05 and p_u > 0.5
+
+    assert np.isnan(_rayleigh([1.0])[1]), "one angle has no direction to test"
+
+
+def test_covariate_adjustment_removes_a_planted_slope():
+    """``adjust=True`` must actually residualise, not merely relabel."""
+    rng = np.random.default_rng(1)
+    d_units = rng.normal(0, 1, 30)
+    rows = []
+    for i, du in enumerate(d_units):
+        rows.append(dict(well_uid=f"w{i}", tauc=14.0, metric="n_curated",
+                         response=du, arm="IVH_Late", chip="CX1"))
+        rows.append(dict(well_uid=f"w{i}", tauc=14.0,
+                         metric="rest_drift_burstward",
+                         response=2.0 * du, arm="IVH_Late", chip="CX1"))
+    out = MIG._adjust_for_units(pd.DataFrame(rows))
+    adj = out[out.metric == "rest_drift_burstward"].response.to_numpy(float)
+    assert np.std(adj) == pytest.approx(0.0, abs=1e-9)
