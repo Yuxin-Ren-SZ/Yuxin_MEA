@@ -107,3 +107,7 @@ skills-lock.json
 
 # macOS
 .DS_Store
+
+# Pilot evidence for doc/trajectory_pilot_findings.md — small result tables,
+# kept in-tree so the reported numbers are reproducible from raw data.
+!doc/trajectory_pilot/*.csv

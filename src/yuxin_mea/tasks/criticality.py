@@ -35,7 +35,6 @@ class CriticalityTask(BaseAnalysisTask):
             "fixed_bin_s": 0.004,
             "mr_max_bin_s": 0.05,
             "mr_kmax": 150,
-            "seed": 0,
         }
 
     @classmethod
@@ -67,7 +66,6 @@ class CriticalityTask(BaseAnalysisTask):
             "mr_kmax": ParamSpec(
                 "int", d["mr_kmax"],
                 "Max autocorrelation steps for the MR estimator.", min=2),
-            "seed": ParamSpec("int", d["seed"], "Random seed.", min=0),
         }
 
     @staticmethod

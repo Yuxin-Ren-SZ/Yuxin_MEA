@@ -14,14 +14,14 @@ COMPLETE and is NOT redone.
 Usage
 -----
     # preview what would reset for one sample
-    python scripts/reset_ml_burst.py --config pipeline_config_run.json \
+    python scripts/reset_ml_burst.py --config pipeline_config_local.json \
         --sample CX138 --dry-run
 
     # actually reset that sample, then emit the recording keys to feed --recordings
-    python scripts/reset_ml_burst.py --config pipeline_config_run.json --sample CX138
+    python scripts/reset_ml_burst.py --config pipeline_config_local.json --sample CX138
 
     # all three samples
-    python scripts/reset_ml_burst.py --config pipeline_config_run.json \
+    python scripts/reset_ml_burst.py --config pipeline_config_local.json \
         --sample CX118,CX138,CX169
 
 The comma-joined recording keys printed at the end go straight into::
@@ -60,7 +60,7 @@ def _recording_keys_for_sample(dataset_mgr, pipeline_mgr, sample: str) -> list[s
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", type=Path, required=True,
-                    help="pipeline_config_run.json (same file passed to yuxin-mea-run).")
+                    help="pipeline_config_local.json (same file passed to yuxin-mea-run).")
     ap.add_argument("--sample", default=",".join(DEFAULT_SAMPLES),
                     help="Comma-separated sample ids (default CX118,CX138,CX169).")
     ap.add_argument("--dry-run", action="store_true",
