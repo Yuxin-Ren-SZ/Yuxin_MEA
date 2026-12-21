@@ -11,7 +11,7 @@ CAPTION = did_caption(
     "Change in the fraction of unit pairs with a significant STTC edge."
 )
 
-build = did_build("edge_density", D.F7_METRICS, ylabel=RATIO_YLABEL)
+build = did_build("edge_density", D.F7_METRICS, ylabel=MIXED_YLABEL)
 
 
 if __name__ == "__main__":

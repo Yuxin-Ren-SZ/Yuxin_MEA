@@ -23,18 +23,20 @@ import numpy as np
 import pandas as pd
 
 # Metric families (mirrors METRIC_SPECS in compare_treatment_groups.py).
+#
+# The rule is *not* "non-negative -> ratio". A log2 ratio needs values that are
+# reliably strictly positive: when baseline or post is exactly 0 the response
+# collapses onto ``_EPS`` and saturates near +-30 log2 units, an artifact of the
+# guard. A bounded metric that is exactly zero in a non-trivial share of wells
+# therefore belongs in DIFF_METRICS. Ratio is kept where zero is rare and
+# meaningful (a rate or count going to zero really is a floor).
 RATIO_METRICS = [
     "nb_rate", "nb_count", "nb_duration_mean", "nb_spikes_per_burst_mean",
     "nb_ibi_mean", "nb_ibi_cv", "nb_duration_cv", "median_firing_rate", "n_curated",
-    # Spatial / connectivity (non-negative -> log2 ratio valid)
-    "activity_gini", "mean_prop_speed_um_ms", "edge_density", "small_worldness",
-    "clustering_coeff", "global_efficiency",
-    # Node-level graph metrics (non-negative, comfortably > 0)
-    "degree_cv",
+    # Spatial / connectivity (strictly positive in practice)
+    "activity_gini", "mean_prop_speed_um_ms", "small_worldness",
     # Criticality (exponents / non-negative)
     "aval_tau", "aval_alpha", "gamma_fit",
-    # Directed / TE (non-negative, comfortably > 0)
-    "te_edge_density", "degree_asymmetry",
 ]
 # Bounded, can be <=0, or sit near 0 (log2 ratio unstable) -> diff, not ratio.
 DIFF_METRICS = [
@@ -48,6 +50,11 @@ DIFF_METRICS = [
     # Bounded in [0, 1] and genuinely reaching 0 in sparse wells: a log2 ratio
     # there produced −30 "responses" that swamped every other chip.
     "participation_mean", "rich_club",
+    # Exactly 0 whenever a well's thresholded graph has no edges
+    # (edge_density / global_efficiency 86 of 1843 wells, clustering_coeff
+    # 123 of 1843, degree_cv 66 of 1516).
+    "edge_density", "clustering_coeff", "global_efficiency", "degree_cv",
+    "te_edge_density", "degree_asymmetry",
     # Resting-centroid migration (scripts/report/migration.py). Signed
     # projections that sit at ~0 by construction at baseline, so a log2 ratio
     # would explode; the length and angle ride along as descriptives.
@@ -102,6 +109,11 @@ def well_index(tidy: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Within-well pre/post response
 # --------------------------------------------------------------------------- #
+def _eps_floored(metric: str, baseline: float, post: float) -> bool:
+    """True when a ratio response rests on the ``_EPS`` guard (a zero input)."""
+    return bool(metric not in DIFF_METRICS and (baseline <= 0 or post <= 0))
+
+
 def well_response(tidy: pd.DataFrame, metrics: list[str] | None = None) -> pd.DataFrame:
     """Per paired well × metric: baseline vs post + response.
 
@@ -115,6 +127,9 @@ def well_response(tidy: pd.DataFrame, metrics: list[str] | None = None) -> pd.Da
     be read as the *difference-in-differences* vs Control (see
     :func:`arm_response_vs_control`), because the raw pre→post change is
     confounded with development. Only wells with ≥1 pre and ≥1 post are returned.
+
+    ``eps_floored`` is True when a *ratio* metric had a zero baseline or post, so
+    its response came from the ``_EPS`` guard rather than from the data.
     """
     metrics = metrics or ALL_METRICS
     wi = well_index(tidy)
@@ -139,6 +154,7 @@ def well_response(tidy: pd.DataFrame, metrics: list[str] | None = None) -> pd.Da
             rows.append(dict(
                 well_uid=wuid, chip=chip, arm=arm, metric=m,
                 baseline=b, post=p, response=resp,
+                eps_floored=_eps_floored(m, b, p),
                 n_pre=len(pre), n_post=len(post),
             ))
     return pd.DataFrame(rows)
@@ -431,6 +447,7 @@ def well_response_by_tau(
                 rows.append(dict(
                     well_uid=wuid, chip=chip, arm=arm, metric=m, tauc=float(tc),
                     baseline=b, post=p, response=resp,
+                    eps_floored=_eps_floored(m, b, p),
                     n_pre=len(pre), n_post=len(grp),
                 ))
     return pd.DataFrame(rows)

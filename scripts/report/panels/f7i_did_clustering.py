@@ -11,7 +11,7 @@ CAPTION = did_caption(
     "Change in the clustering coefficient (how often a unit's partners are themselves connected)."
 )
 
-build = did_build("clustering_coeff", D.F7_METRICS, ylabel=RATIO_YLABEL)
+build = did_build("clustering_coeff", D.F7_METRICS, ylabel=MIXED_YLABEL)
 
 
 if __name__ == "__main__":

@@ -140,7 +140,10 @@ support a chip-level test at all.
   table from `report/panels/*_stats.csv` after any recompute.
 * **`participation_mean` and `rich_club` are difference metrics, not ratios.**
   Both are bounded in [0, 1] and genuinely reach 0 in sparse wells, where a log2
-  ratio produced −30 "responses" that swamped every other chip.
+  ratio produced −30 "responses" that swamped every other chip. The same holds
+  for `edge_density`, `clustering_coeff`, `global_efficiency`, `degree_cv`,
+  `te_edge_density` and `degree_asymmetry`, which are exactly 0 whenever a well's
+  thresholded graph is empty.
 * **We do not reuse `treatment_comparison/stats.csv`.** It pairs on `role`, which
   mis-files every treated well's baseline recordings as control wells (a treated
   well is labelled `Control` before treatment and its treatment name after).

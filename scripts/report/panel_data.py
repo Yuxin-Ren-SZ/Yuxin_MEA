@@ -120,6 +120,15 @@ class _Cache:
 # --------------------------------------------------------------------------- #
 # Context
 # --------------------------------------------------------------------------- #
+def _family_tag(metrics: list[str]) -> str:
+    """Cache-key part naming which of ``metrics`` are differenced, not log2'd.
+
+    Reclassifying a metric changes its response without changing the tidy table,
+    so without this a cached table would be drawn under the new axis label.
+    """
+    return "diff=" + ",".join(sorted(m for m in metrics if m in S.DIFF_METRICS))
+
+
 class PanelContext:
     """Roots, the tidy table, and the memoised derived tables panels ask for."""
 
@@ -168,7 +177,8 @@ class PanelContext:
     def response_by_tau(self, metrics: list[str], arms: list[str] | None = None
                         ) -> pd.DataFrame:
         arms = arms or MAIN_ARMS
-        key = f"resp_tau|{','.join(sorted(metrics))}|{','.join(sorted(arms))}"
+        key = (f"resp_tau|{','.join(sorted(metrics))}|{','.join(sorted(arms))}"
+               f"|{_family_tag(metrics)}")
 
         def build():
             r = S.well_response_by_tau(self.tidy, metrics=list(metrics))
@@ -182,7 +192,8 @@ class PanelContext:
         from and writes out as ``<panel>_stats.csv``.
         """
         arms = arms or MAIN_ARMS
-        key = f"did|{','.join(sorted(metrics))}|{','.join(sorted(arms))}"
+        key = (f"did|{','.join(sorted(metrics))}|{','.join(sorted(arms))}"
+               f"|{_family_tag(metrics)}")
 
         def build():
             resp = self.response_by_tau(metrics, arms)
