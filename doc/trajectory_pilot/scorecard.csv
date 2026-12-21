@@ -1,0 +1,5 @@
+well,method,n_clusters,n_objects,burst_pct,n_runs,med_run,rest_contam,recall_hi,fpr_lo,secs,jacc_hand,prec_hand,rec_hand
+CX138.A2.well001,baseline,6,5,10.14,449,1,0.026,1.0,0.0,0.1,0.521,0.521,1.0
+CX138.A2.well001,recommended,4,3,5.44,19,47,0.0,1.0,0.0,0.1,0.897,0.932,0.96
+CX138.D5.well022,baseline,30,13,48.32,466,5,0.26,1.0,0.001,0.1,0.125,0.125,1.0
+CX138.D5.well022,recommended,14,7,49.04,184,15,0.249,1.0,0.0,0.1,0.122,0.122,0.995
