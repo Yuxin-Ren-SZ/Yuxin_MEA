@@ -32,6 +32,7 @@ class AnalyzerTask(BaseAnalysisTask):
             "ms_after": 2.0,
             "unit_locations_method": "monopolar_triangulation",
             "n_jobs": 1,
+            "random_spikes_seed": 42,
         }
 
     @classmethod
@@ -79,6 +80,15 @@ class AnalyzerTask(BaseAnalysisTask):
                 "int", defaults["n_jobs"],
                 "Parallel worker count for analyzer.compute().",
                 min=1,
+            ),
+            "random_spikes_seed": ParamSpec(
+                "int", defaults["random_spikes_seed"],
+                "Seed for the random_spikes extension's spike subsampling. "
+                "Unseeded, every run draws a different subset and templates / "
+                "unit_locations / template_metrics drift. Changing this changes "
+                "which spikes are used, so it invalidates comparisons against "
+                "analyzer outputs produced with a different value.",
+                min=0,
             ),
         }
 
@@ -167,6 +177,13 @@ class AnalyzerTask(BaseAnalysisTask):
             "unit_locations",
         ]
         ext_params = {
+            # Without an explicit seed SpikeInterface draws a different
+            # max_spikes_per_unit subset on every run (ComputeRandomSpikes
+            # defaults to seed=None -> OS entropy), so waveforms, templates,
+            # template_metrics and unit_locations all drift between otherwise
+            # identical runs. Pinning UMAP downstream buys nothing while the
+            # spike table under it moves.
+            "random_spikes": {"seed": int(p["random_spikes_seed"])},
             "waveforms": {
                 "ms_before": float(p["ms_before"]),
                 "ms_after": float(p["ms_after"]),

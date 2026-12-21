@@ -98,6 +98,12 @@ class MLBurstConfig:
     umap_n_neighbors: int = 30
     umap_min_dist: float = 0.0
     umap_n_components: int = 5
+    umap_random_state: int = 42
+    pca_random_state: int = 42
+    # Empty string means "follow hdbscan_metric" -- kept as a str rather than
+    # Optional[str] because MLBurstConfig.from_task_params casts by the default's
+    # type and would coerce None to the literal "None".
+    umap_metric: str = ""
     burst_mad_scale: float = 3.0
 
     # ---- HDBSCAN ----------------------------------------------------------
@@ -393,6 +399,9 @@ def compute_ml_bursts(
         umap_min_dist=float(config.umap_min_dist),
         umap_n_components=int(config.umap_n_components),
         burst_mad_scale=float(config.burst_mad_scale),
+        umap_random_state=int(config.umap_random_state),
+        pca_random_state=int(config.pca_random_state),
+        umap_metric=(str(config.umap_metric) or None),
     )
     mask_pre_merge = burst_bin_mask(assignment)
 

@@ -35,7 +35,11 @@ class CriticalityConfig:
     fixed_bin_s: float = 0.004
     mr_max_bin_s: float = 0.05     # cap the (possibly tiny) IEI bin for the MR estimator
     mr_kmax: int = 150             # MR autocorrelation steps
-    seed: int = 0
+    # No `seed` field: this module draws no random numbers. The MR estimator runs
+    # with numboot=0 (bootstrap disabled) and the power-law fit is deterministic.
+    # A seed knob was previously declared here and never read, which advertised
+    # reproducibility control that did not exist -- if bootstrapping is ever
+    # enabled, add the seed back and thread it into mre.coefficients.
 
     @classmethod
     def from_task_params(cls, p: dict) -> "CriticalityConfig":

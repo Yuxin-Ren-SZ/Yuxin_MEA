@@ -36,6 +36,7 @@ class AutoMergeTask(BaseAnalysisTask):
             "presets": ["firing_rate_similarity", "template_similarity"],
             "radius_um": 50,
             "n_jobs": 1,
+            "random_spikes_seed": 42,
         }
 
     @classmethod
@@ -84,6 +85,13 @@ class AutoMergeTask(BaseAnalysisTask):
                 "int", defaults["n_jobs"],
                 "Parallel worker count for analyzer extensions and auto-merge.",
                 min=1,
+            ),
+            "random_spikes_seed": ParamSpec(
+                "int", defaults["random_spikes_seed"],
+                "Seed for the random_spikes extension used by the temporary "
+                "merge analyzer. Unseeded, template_similarity and therefore the "
+                "set of merged units vary between runs.",
+                min=0,
             ),
         }
 
@@ -171,6 +179,12 @@ class AutoMergeTask(BaseAnalysisTask):
             )
             merge_analyzer.compute(
                 ["random_spikes", "templates", "template_similarity", "correlograms"],
+                extension_params={
+                    # Unseeded, template_similarity varies run to run and so does
+                    # which units get merged -- a nondeterminism that propagates
+                    # into every downstream task.
+                    "random_spikes": {"seed": int(p["random_spikes_seed"])},
+                },
                 n_jobs=n_jobs,
             )
 

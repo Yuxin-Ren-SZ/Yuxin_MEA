@@ -19,6 +19,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import hashlib
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -83,7 +85,12 @@ def _write_connectivity(root: Path, well: str, n: int, *, with_nodes: bool,
                         ccg_pairs: int | None = None) -> None:
     d = _conn_dir(root, well)
     d.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(abs(hash(well)) % 2**32)
+    # NOT hash(well): Python salts string hashes per interpreter
+    # (PYTHONHASHSEED), so the fixture drew a different graph on every run and
+    # test_ccg_figures_use_the_pair_key_not_row_order failed for roughly half of
+    # all salts. sha1 is stable across processes and machines.
+    rng = np.random.default_rng(
+        int.from_bytes(hashlib.sha1(well.encode()).digest()[:4], "big"))
     W = np.zeros((n, n))
     if n:
         W = rng.random((n, n)) * 0.4
