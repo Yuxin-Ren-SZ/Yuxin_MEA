@@ -14,8 +14,8 @@ output dirs and adds, in place:
 
 The STTC matrix, the adjacency and every pre-existing metric are left untouched.
 
-    python scripts/backfill_ccg.py --config pipeline_config_run.json --dry-run
-    python scripts/backfill_ccg.py --config pipeline_config_run.json \
+    python scripts/backfill_ccg.py --config pipeline_config_local.json --dry-run
+    python scripts/backfill_ccg.py --config pipeline_config_local.json \
         --recording-filter Network --limit 50
 
 Idempotent: a well that already has ``ccg.npz`` is skipped unless ``--force``.
