@@ -101,6 +101,10 @@ notebooks/pipline_config.json
 config/*copy*.json
 notebooks/archieved/
 
+# Machine-specific benchmark run configs (contain local data paths). Pattern, not
+# exact names: this file is public.
+/*_Benchmark.json
+
 # Skills tooling (caveman plugin — machine-local)
 .agents/
 skills-lock.json

@@ -7,3 +7,10 @@ repos:
         language: system
         files: \.ipynb$
         pass_filenames: true
+      # After the notebook strip, so stripped outputs are not reported.
+      - id: private-paths
+        name: Block local paths and private file names
+        entry: python3 scripts/check_private_paths.py
+        language: system
+        pass_filenames: false
+        always_run: true
