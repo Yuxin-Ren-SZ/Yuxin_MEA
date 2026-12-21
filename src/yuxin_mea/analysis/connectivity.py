@@ -118,6 +118,10 @@ class ConnectivityResults:
     hollow-Gaussian baseline. Rows are keyed by ``ccg_pairs`` — **never** by
     position in ``edges``, which can be longer when ``ccg_max_pairs`` trips.
     ``ccg_pairs``   : ``(n_pairs, 2)`` ``(u, v)`` = (reference, target).
+    ``node_metrics``/``node_scalars`` : per-node cartography + its well-level
+    roll-up (schema = :func:`yuxin_mea.analysis.graph_nodes.compute_node_metrics`).
+    Both are ``None`` when the node pass could not run — see
+    ``diagnostics["node_metrics_error"]``.
     """
 
     sttc_matrix: np.ndarray
@@ -134,6 +138,8 @@ class ConnectivityResults:
     ccg_n_ref_spikes: np.ndarray | None = None
     ccg_n_tgt_spikes: np.ndarray | None = None
     ccg_meta: dict | None = None
+    node_metrics: pd.DataFrame | None = None
+    node_scalars: dict | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -708,6 +714,36 @@ def graph_metrics(W: np.ndarray, adjacency: np.ndarray | None = None,
 
 
 # ---------------------------------------------------------------------------
+# Node-level pass
+# ---------------------------------------------------------------------------
+def _node_pass(
+    edges: pd.DataFrame, unit_ids, diagnostics: dict
+) -> tuple[pd.DataFrame | None, dict | None]:
+    """Node cartography for the thresholded graph — best-effort.
+
+    Runs on the edge table this module just built, so it costs a networkx pass and
+    no extra STTC. Deliberately **not** parameterised: adding a param to
+    ``ConnectivityTask`` would change the task's stored config and invalidate every
+    COMPLETE well, forcing a full STTC recompute (see the task's params_schema).
+
+    Failure is contained rather than fatal — :mod:`.graph_nodes` imports
+    ``community`` (python-louvain), which is an optional conda-managed dependency
+    that ``graph_metrics`` itself does not need. A missing dep, or any other
+    failure, must not sink an otherwise-good connectivity result; it is recorded
+    in ``diagnostics["node_metrics_error"]`` so it stays visible instead of
+    silently producing a well with no node metrics.
+    """
+    try:
+        from yuxin_mea.analysis.graph_nodes import compute_node_metrics
+
+        res = compute_node_metrics(edges, node_ids=unit_ids)
+    except Exception as exc:  # noqa: BLE001 — advisory pass, never fatal
+        diagnostics["node_metrics_error"] = f"{type(exc).__name__}: {exc}"
+        return None, None
+    return res.node_metrics, res.scalars
+
+
+# ---------------------------------------------------------------------------
 # Entry point + writer
 # ---------------------------------------------------------------------------
 def compute_connectivity(
@@ -783,6 +819,7 @@ def compute_connectivity(
         "T": float(T),
         **ccg["meta"],
     }
+    node_metrics, node_scalars = _node_pass(edges, unit_ids, diagnostics)
     return ConnectivityResults(
         sttc_matrix=W,
         sttc_sweep=sweep,
@@ -798,6 +835,8 @@ def compute_connectivity(
         ccg_n_ref_spikes=ccg["n_ref_spikes"],
         ccg_n_tgt_spikes=ccg["n_tgt_spikes"],
         ccg_meta=ccg["meta"],
+        node_metrics=node_metrics,
+        node_scalars=node_scalars,
     )
 
 
@@ -815,6 +854,9 @@ def empty_connectivity_results(
     edges = attach_ccg(
         pd.DataFrame(columns=["u", "v", "sttc", "dist_um"]), ccg["per_pair"],
     )
+    # Node results for a sparse well: the same empty shape compute_node_metrics
+    # returns for <3 nodes, so the bundle stays internally consistent.
+    empty_nodes, empty_node_scalars = _node_pass(edges, [], {})
     return ConnectivityResults(
         sttc_matrix=W,
         sttc_sweep={float(d): W for d in cfg.dt_sweep},
@@ -823,6 +865,8 @@ def empty_connectivity_results(
         graph_metrics={**graph_metrics(W), **ccg_summary(ccg["per_pair"])},
         edges=edges,
         unit_ids=[],
+        node_metrics=empty_nodes,
+        node_scalars=empty_node_scalars,
         diagnostics={
             "dt_primary": float(cfg.dt),
             "dt_sweep": [float(d) for d in cfg.dt_sweep],
@@ -869,6 +913,8 @@ def write_connectivity(results: ConnectivityResults, output_dir: Path) -> None:
         edges.parquet        significant edges [u, v, sttc, dist_um] + ccg_* columns
         ccg.npz              correlogram counts/baseline, keyed by `pairs` (u, v)
         diagnostics.json     dt_primary, n_units, n_edges, thresh_method, n_shuffle
+        node_metrics.parquet per-node cartography (omitted if the node pass failed)
+        node_scalars.json    well-level node roll-up (likewise)
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -883,6 +929,13 @@ def write_connectivity(results: ConnectivityResults, output_dir: Path) -> None:
         write_ccg_npz(results, output_dir / "ccg.npz")
     _atomic_json_write(results.graph_metrics, output_dir / "graph_metrics.json")
     _atomic_json_write(results.diagnostics, output_dir / "diagnostics.json")
+    # Written only when the node pass produced something; a failed pass leaves the
+    # files absent (and its reason in diagnostics) rather than writing a stub that
+    # readers would mistake for a real, empty graph.
+    if results.node_metrics is not None:
+        results.node_metrics.to_parquet(output_dir / "node_metrics.parquet")
+    if results.node_scalars is not None:
+        _atomic_json_write(results.node_scalars, output_dir / "node_scalars.json")
 
 
 def write_ccg_npz(results: ConnectivityResults, dest: Path) -> None:
