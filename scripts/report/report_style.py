@@ -152,6 +152,10 @@ METRIC_LABELS: dict[str, str] = {
     "degree_asymmetry": "Degree asymmetry",
     "reciprocity": "Reciprocity",
     "flow_hierarchy": "Flow hierarchy",
+    # Resting-centroid migration (units = baseline resting SD)
+    "rest_drift_burstward": "Rest drift toward burst state (SD)",
+    "rest_drift_orth": "Rest drift ⊥ burst axis (SD)",
+    "rest_drift_len": "Rest-centroid displacement (SD)",
 }
 
 

@@ -38,7 +38,8 @@ LAYOUTS: dict[str, list[list[str]]] = {
            ["F5g_did_timecourse"]],
     "f6": [["F6a_umap_state", "F6b_umap_migration"],
            ["F6c_archetype_composition", "F6d_archetype_profiles"],
-           ["F6e_archetype_rasters"]],
+           ["F6e_archetype_rasters"],
+           ["F6f_migration_map"]],
     "f7": [["F7a_ccg_control", "F7b_ccg_ivh_early", "F7c_ccg_ivh_late"],
            ["F7d_sttc_graphs"],
            ["F7e_activity_fields"],
@@ -55,6 +56,9 @@ LAYOUTS: dict[str, list[list[str]]] = {
             "F8f_did_aval_alpha"],
            ["F8g_did_timecourse"],
            ["F8h_avalanche_pdf", "F8i_crackling"]],
+    "s7": [["S7a_drift_length"],
+           ["S7b_drift_direction"],
+           ["S7c_migration_confounds"]],
 }
 
 #: Figure titles, used by the review sheets and by the PowerPoint export so the
@@ -67,6 +71,7 @@ FIGURE_TITLES: dict[str, str] = {
     "f6": "Network-state embeddings and cohort-wide burst archetypes",
     "f7": "Functional connectivity, from single-pair correlograms to network metrics",
     "f8": "Neuronal-avalanche criticality",
+    "s7": "Quantitative migration of the resting-state centroid",
 }
 
 _PAD = 18          # px between panels
