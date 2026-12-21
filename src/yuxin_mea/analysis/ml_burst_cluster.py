@@ -102,11 +102,18 @@ def _umap_embed(
     n_neighbors: int,
     min_dist: float,
     metric: str,
+    random_state: int = 42,
 ) -> Optional[np.ndarray]:
     """UMAP embedding of the z-normed features for density-based clustering.
 
     Returns None when ``umap-learn`` is unavailable so the caller can fall back
     to clustering the raw z-normed space.
+
+    ``random_state`` is config-driven rather than a literal so a run's seed is
+    visible in the config snapshot that ``PipelineManager`` freezes. Note that
+    setting it forces umap-learn single-threaded ("n_jobs value 1 overridden to
+    1 by setting random_state"), and that seed-determinism runs through
+    pynndescent + numba: a numba bump can move the embedding at a fixed seed.
     """
     try:
         import umap  # type: ignore
@@ -117,7 +124,7 @@ def _umap_embed(
     nn = max(2, min(int(n_neighbors), n - 1))
     reducer = umap.UMAP(
         n_components=n_comp, n_neighbors=nn, min_dist=float(min_dist),
-        metric=str(metric), random_state=42,
+        metric=str(metric), random_state=int(random_state),
     )
     return reducer.fit_transform(X_norm)
 
@@ -179,6 +186,9 @@ def cluster_bins(
     umap_min_dist: float = 0.0,
     umap_n_components: int = 5,
     burst_mad_scale: float = 3.0,
+    umap_random_state: int = 42,
+    pca_random_state: int = 42,
+    umap_metric: Optional[str] = None,
 ) -> ClusterAssignment:
     """Cluster bins with HDBSCAN; identify the burst cluster(s) by ranking_feature.
 
@@ -194,6 +204,11 @@ def cluster_bins(
     Burst selection is multi-cluster (see ``_select_burst_clusters``): the burst
     trajectory fragments across clusters on the manifold, so ``burst_labels`` is
     a set, while ``burst_label`` remains the top-ranked id for back-compat.
+
+    ``metric`` applies to HDBSCAN. ``umap_metric`` defaults to ``metric`` for
+    back-compat but can be set independently: previously one variable fed both
+    call sites, so choosing e.g. ``cosine`` for the embedding silently switched
+    HDBSCAN to cosine-on-the-embedding, which is not what anyone wants.
     """
     if ranking_feature not in feature_names:
         raise ValueError(
@@ -213,7 +228,8 @@ def cluster_bins(
             n_components=umap_n_components,
             n_neighbors=umap_n_neighbors,
             min_dist=umap_min_dist,
-            metric=metric,
+            metric=(metric if umap_metric is None else umap_metric),
+            random_state=umap_random_state,
         )
         if emb is not None:
             X_to_cluster = emb
@@ -227,7 +243,9 @@ def cluster_bins(
             X_to_cluster = X_norm
         else:
             n_comp = int(min(int(pca_n_components), X_norm.shape[1], X_norm.shape[0]))
-            X_to_cluster = PCA(n_components=n_comp, random_state=42).fit_transform(X_norm)
+            X_to_cluster = PCA(
+                n_components=n_comp, random_state=int(pca_random_state)
+            ).fit_transform(X_norm)
     else:
         X_to_cluster = X_norm
 

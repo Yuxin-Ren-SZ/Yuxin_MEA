@@ -1,6 +1,13 @@
 name: yuxin_mea
 channels:
   - conda-forge
+
+# Versions are pinned deliberately. A fixed random_state is NOT sufficient for
+# reproducible embeddings: UMAP's determinism runs through pynndescent + numba,
+# so a numba or llvmlite bump can move an embedding at an unchanged seed. numpy
+# was previously not listed at all, which meant a fresh env could resolve to a
+# different major version than the one every result on disk was produced with.
+# Bump these consciously and re-verify, rather than letting the solver drift.
 dependencies:
   - python=3.11
   - pip
@@ -8,27 +15,34 @@ dependencies:
   - ipywidgets
   - jupyterlab
   - notebook
-  - pandas
+  - numpy=2.4.4
+  - pandas=3.0.3
   - pre-commit
   - pytest
-  - scipy
-  - scikit-learn
+  - scipy=1.17.1
+  - scikit-learn=1.8.0
   - h5py
   - zarr
-  - spikeinterface
+  - spikeinterface=0.104.3
   - pynvml
   - plotly
   - matplotlib
   - dash>=2.14
-  - hdbscan
-  - umap-learn
+  # Embedding/clustering stack — the reproducibility-critical pins.
+  - hdbscan=0.8.43
+  - umap-learn=0.5.12
+  - pynndescent=0.5.13
+  - numba=0.65.1
+  - llvmlite=0.47.0
   - joblib
   - pip:
     - --extra-index-url https://download.pytorch.org/whl/cu128
     - "torch==2.10.0+cu128"
     - "torchvision==0.25.0+cu128"
     - "torchaudio==2.10.0+cu128"
-    - kilosort
+    - "kilosort==4.1.7"
     - "flask-caching>=2.1"   # dashboard persistent read cache (Caching guide Tier 2)
     - "diskcache>=5.6"       # Dash background-callback manager (Caching guide §4)
-
+    # Local intrinsic dimension estimators (TwoNN, lPCA) for burst-trajectory
+    # analysis. Import name is `skdim`.
+    - "scikit-dimension==0.3.7"

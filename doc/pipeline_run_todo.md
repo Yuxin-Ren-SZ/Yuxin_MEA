@@ -1,7 +1,7 @@
 # Pipeline Run — Findings & TODO
 
 _Run: CX118 / CX138 / CX169, Network scans only. Output:
-`/mnt/Vol20tb2/SadeghLab/yuxin/analysis`. Config: `pipeline_config_run.json`.
+`/mnt/Vol20tb2/SadeghLab/yuxin/analysis`. Config: `pipeline_config_local.json`.
 Finished 2026-07-01._
 
 ## Final state (1596 wells)
@@ -56,7 +56,7 @@ No curation change this run.
 
 - [ ] Revisit `auto_curation` thresholds for low-amplitude preps (CX118 esp.).
       Candidate loosening: `amplitude_median_max -20 → -10`,
-      `presence_ratio_min 0.75 → 0.5`. Config: `pipeline_config_run.json`
+      `presence_ratio_min 0.75 → 0.5`. Config: `pipeline_config_local.json`
       `tasks.auto_curation`. Would recover most of the 34 wells.
       Re-run `auto_curation → burst_detection → ml_burst_detection` for affected
       wells afterward (curation is deterministic; plain `--retry-failed` re-fails).

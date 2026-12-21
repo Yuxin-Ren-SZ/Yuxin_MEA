@@ -11,7 +11,7 @@ plate-level task enumeration the pipeline doesn't have). Run it whenever you lik
 nothing else changes if you don't. No source files are modified.
 
 Example:
-    python scripts/build_viewer_bundles.py --config pipeline_config_run.json
+    python scripts/build_viewer_bundles.py --config pipeline_config_local.json
     python scripts/build_viewer_bundles.py --config cfg.json --source ml --recording CX118/260205/T003346/Network/000004
 """
 

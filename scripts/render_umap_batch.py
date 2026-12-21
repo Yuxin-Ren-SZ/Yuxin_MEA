@@ -19,9 +19,9 @@ Output layout (rec_key already encodes the nested recording path, so it is uniqu
   {anim-dir}/{rec_key}/{well_name}_{rec_name}_{well_id}.mp4
 
 Run — PNG first (fast), then animations (slow, background it):
-    python scripts/render_umap_batch.py --config pipeline_config_run.json \
+    python scripts/render_umap_batch.py --config pipeline_config_local.json \
         --mode png  --jobs 8 --png-dir  /mnt/.../analysis/figures
-    python scripts/render_umap_batch.py --config pipeline_config_run.json \
+    python scripts/render_umap_batch.py --config pipeline_config_local.json \
         --mode anim --jobs 8 --anim-dir /mnt/.../analysis/animations
 
 Smoke-test first with ``--limit 3`` (and ``--jobs 1`` to time one animation).

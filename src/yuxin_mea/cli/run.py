@@ -25,6 +25,7 @@ from yuxin_mea.dataset import DatasetManager
 from yuxin_mea.pipeline import PipelineManager, WorkItem
 from yuxin_mea.pipeline.task_record import TaskStatus
 from yuxin_mea.provenance import params_hash, sidecar_dir, stat_sig, write_sidecar
+from yuxin_mea.seeds import DEFAULT_SEED, set_global_seeds
 from yuxin_mea.tasks import TASK_CLASSES
 
 
@@ -113,6 +114,16 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         type=Path,
         help="Path to pipeline_config.json (same file the dashboard reads).",
+    )
+    p.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help=(
+            "Process-wide seed for global RNGs (random, numpy, torch). "
+            "Per-task seeds come from the config; this only covers library code "
+            "that uses a global RNG. Does not make Kilosort reproducible."
+        ),
     )
     p.add_argument(
         "--tasks",
@@ -329,13 +340,18 @@ def _run_one(
     )
 
 
-def _run_one_worker(work_item: WorkItem, config_path: Path) -> dict:
+def _run_one_worker(work_item: WorkItem, config_path: Path, seed: int = DEFAULT_SEED) -> dict:
     """Run a single task in a child process. Pickle-safe (top-level fn).
 
     The worker rebuilds ConfigManager + DatasetManager from disk — it does
     NOT touch the pipeline cache. The parent process owns all status writes
     so concurrent workers can't race on pipeline_cache.json.
     """
+    # Child processes start with fresh RNG state, so the parent's
+    # set_global_seeds() does not reach here. Without this the parallel drain
+    # (the path actually used at scale) would be unseeded while the serial one
+    # is seeded.
+    set_global_seeds(seed)
     cm = ConfigManager()
     for cls in TASK_CLASSES:
         cm.register_task(cls)
@@ -410,6 +426,11 @@ def main(argv: list[str] | None = None) -> int:
         level=args.log_level,
         format="%(asctime)s %(levelname)s %(name)s — %(message)s",
     )
+
+    # Backstop for library code that reaches for a global RNG instead of taking a
+    # seed argument. Task-level seeds (hmm_random_state, umap_random_state,
+    # random_spikes_seed, ...) are still passed explicitly — see yuxin_mea.seeds.
+    set_global_seeds(args.seed)
 
     if not args.config.exists():
         print(f"ERROR: config file not found: {args.config}", file=sys.stderr)
@@ -499,6 +520,7 @@ def main(argv: list[str] | None = None) -> int:
             rec_allow=rec_allow,
             retry_failed=args.retry_failed,
             max_tasks=args.max_tasks,
+            seed=args.seed,
         )
 
     print(f"Done. Ran {n_ran} task(s); {n_failed} failed.")
@@ -567,6 +589,7 @@ def _drain_parallel(
     rec_allow: list[str] | None,
     retry_failed: bool,
     max_tasks: int | None,
+    seed: int = DEFAULT_SEED,
 ) -> tuple[int, int]:
     """Parallel drain via ProcessPoolExecutor.
 
@@ -617,7 +640,7 @@ def _drain_parallel(
                     key = (w.recording_key, w.well_id, w.task_name)
                     attempted.add(key)
                     pipeline_mgr.update_status(w, TaskStatus.RUNNING)
-                    fut = ex.submit(_run_one_worker, w, config_path)
+                    fut = ex.submit(_run_one_worker, w, config_path, seed)
                     futures[fut] = w
 
         _refill()

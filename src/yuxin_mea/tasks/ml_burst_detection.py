@@ -69,6 +69,9 @@ class MLBurstDetectionTask(BaseAnalysisTask):
             "umap_n_neighbors": 30,
             "umap_min_dist": 0.0,
             "umap_n_components": 5,
+            "umap_random_state": 42,
+            "pca_random_state": 42,
+            "umap_metric": "",
             "burst_mad_scale": 3.0,
             # ---- HDBSCAN --------------------------------------------------
             "hdbscan_min_cluster_size": 30,
@@ -244,6 +247,26 @@ class MLBurstDetectionTask(BaseAnalysisTask):
                 "UMAP output dimensionality clustered by HDBSCAN when "
                 "cluster_embedding_mode='umap'.",
                 min=2,
+            ),
+            "umap_random_state": ParamSpec(
+                "int", defaults["umap_random_state"],
+                "Seed for the clustering UMAP. Setting it forces umap-learn "
+                "single-threaded. Note seed-determinism runs through "
+                "pynndescent+numba, so a library bump can move the embedding "
+                "even at a fixed seed.",
+                min=0,
+            ),
+            "pca_random_state": ParamSpec(
+                "int", defaults["pca_random_state"],
+                "Seed for the PCA fallback used when cluster_embedding_mode is "
+                "'none' and pca_n_components > 0.",
+                min=0,
+            ),
+            "umap_metric": ParamSpec(
+                "str", defaults["umap_metric"],
+                "Distance metric for the UMAP embedding. Empty string follows "
+                "hdbscan_metric (the previous behaviour, where one value fed "
+                "both and changing it silently changed HDBSCAN too).",
             ),
             "burst_mad_scale": ParamSpec(
                 "float", defaults["burst_mad_scale"],
